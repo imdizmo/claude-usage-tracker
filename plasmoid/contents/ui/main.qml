@@ -126,11 +126,25 @@ PlasmoidItem {
         Layout.maximumWidth: row.implicitWidth + 12
         onClicked: root.expanded = !root.expanded
         readonly property string style: root.cfg.panelStyle
+        // where the widget sits in a horizontal panel: -1 left, 0 dead centre, 1 right
+        property int side: -1
+        function place() {
+            var w = compact.Window.width
+            if (!w || Plasmoid.formFactor !== PlasmaCore.Types.Horizontal) { side = -1; return }
+            var d = compact.mapToItem(null, compact.width / 2, 0).x - w / 2
+            side = Math.abs(d) <= 2 ? 0 : d > 0 ? 1 : -1
+        }
+        // a moved widget emits no signal, so re-measure on every session refresh
+        Connections { target: root; function onLiveChanged() { compact.place() } }
 
         Row {
             id: row
             anchors.centerIn: parent
             spacing: 8
+            // on the right the session count goes first, so the numbers stay against the panel edge
+            layoutDirection: compact.side === 1 ? Qt.RightToLeft : Qt.LeftToRight
+            // dead centre: balance the count with the same space on the left, so the numbers stay centred
+            Item { visible: compact.side === 0 && liveBadge.visible; width: liveBadge.width; height: 1 }
             opacity: root.stale ? 0.55 : 1.0   // dimmed = cached
 
             Kirigami.Icon {   // every tool switched off in Settings → Panel: still something to click
@@ -257,6 +271,7 @@ PlasmoidItem {
             }
 
             Rectangle {   // busy sessions: a count, pulsing while anything works
+                id: liveBadge
                 visible: root.cfg.showLiveInPanel && root.busy > 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(height, count.implicitWidth + 12); height: 16; radius: 8
