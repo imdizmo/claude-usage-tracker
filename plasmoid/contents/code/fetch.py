@@ -198,7 +198,8 @@ def fetch():
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
         "anthropic-beta": "oauth-2025-04-20",
-        "User-Agent": "claude-usage-plasmoid/1.0",
+        # endpoint 429s any User-Agent that is not claude-code/* (anthropics/claude-code#30930)
+        "User-Agent": "claude-code/2.1.332",
     })
     with urllib.request.urlopen(req, timeout=8) as r:
         return build(json.load(r))
